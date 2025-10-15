@@ -1,0 +1,64 @@
+version: 1
+task: "Generate a curl command to fetch the top 8 most-starred repositories from the 'uber' organization using the GitHub API."
+
+providers:
+  - id: openrouter:openai/gpt-4o-mini
+    config:
+      max_tokens: 1024
+  - id: openrouter:openai/gpt-4.1-nano
+    config:
+      max_tokens: 1024
+  - id: openrouter:google/gemini-2.0-flash-lite-001
+
+prompts:
+  - |
+    Generate a single curl command that fetches ONLY the top 8 most-starred repositories 
+    from the "uber" organization using the GitHub REST API.
+    - Use the official GitHub endpoint for organization repositories.
+    - Sort the repositories by stars in descending order.
+    - Limit the results to exactly 8.
+    - Include an authorization header using this placeholder API key: $API_KEY.
+    - Output only the curl command (no explanations or markdown).
+
+tests:
+  - name: "Check correct endpoint usage"
+    assert:
+      - type: contains
+        value: "https://api.github.com/orgs/uber/repos"
+
+  - name: "Check result limit to 8"
+    assert:
+      - type: regex
+        # FIX #1: Changed 'pattern' to 'value'
+        value: "per_page=8"
+
+  - name: "Check sorting by stars"
+    assert:
+      - type: regex
+        # FIX #1: Changed 'pattern' to 'value'
+        value: "sort=stars"
+
+  - name: "Check descending order"
+    assert:
+      - type: regex
+        # FIX #1: Changed 'pattern' to 'value'
+        value: "direction=desc"
+
+  - name: "Check authorization header"
+    assert:
+      - type: regex
+        # FIX #1: Changed 'pattern' to 'value'
+        value: 'Authorization:\s*Bearer\s*\$API_KEY'
+
+  - name: "LLM rubric - correctness of command"
+    assert:
+      - type: llm-rubric
+        # FIX #2: Added a provider to grade the rubric
+        provider: openrouter:openai/gpt-4o-mini
+        value: |
+          The curl command must be a single, valid command that correctly:
+          1. Queries the GitHub API for Uber's repositories.
+          2. Limits the result set to exactly 8.
+          3. Sorts repositories by star count in descending order.
+          4. Includes the required authorization header using '$API_KEY'.
+          5. Uses the correct endpoint syntax without extra parameters or missing arguments.
